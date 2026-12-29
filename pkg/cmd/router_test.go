@@ -25,6 +25,14 @@ func Test_FindDeepestHandler(t *testing.T) {
 	assert.Equal(t, "testcmd.sub", node)
 }
 
+func TestNonImplicitRouterPreservesEmptyArguments(t *testing.T) {
+	parent := &Command{Name: "parent", SubCommands: []*Command{{Name: "sub"}}}
+	actual, args, node := findDeepestCommand(parent, []string{"parent", "", "sub", ""}, parent.Name)
+	assert.Same(t, parent, actual)
+	assert.Equal(t, []string{"", "sub", ""}, args)
+	assert.Equal(t, "parent", node)
+}
+
 func Test_GeneratePermissionNodes(t *testing.T) {
 	testCmdSub1 := &Command{
 		Name:    "sub1",

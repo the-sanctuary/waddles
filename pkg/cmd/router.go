@@ -162,15 +162,33 @@ func (r *Router) userHasBypassPermissions(user *discordgo.User) bool {
 
 //Finds and returns the deepest subcommand for a given command and arg slice
 func findDeepestCommand(prevCmd *Command, args []string, node string) (*Command, []string, string) {
-	if len(prevCmd.SubCommands) > 0 {
-		if len(args) > 1 {
-			found, cmd := triggerCheck(args[1], prevCmd.SubCommands)
-			if found {
-				return findDeepestCommand(cmd, args[1:], node+"."+cmd.Name)
-			}
+	args = args[1:]
+	var implicit *Command
+	for _, sub := range prevCmd.SubCommands {
+		if sub.Implicit {
+			implicit = sub
+			break
 		}
 	}
-	return prevCmd, args[1:], node
+	if implicit != nil {
+		// Only opt-in routes ignore empty tokens from repeated or trailing spaces.
+		filtered := args[:0]
+		for _, arg := range args {
+			if arg != "" {
+				filtered = append(filtered, arg)
+			}
+		}
+		args = filtered
+	}
+	if len(args) > 0 && len(prevCmd.SubCommands) > 0 {
+		if found, cmd := triggerCheck(args[0], prevCmd.SubCommands); found {
+			return findDeepestCommand(cmd, args, node+"."+cmd.Name)
+		}
+		if implicit != nil {
+			return implicit, args, node+"."+implicit.Name
+		}
+	}
+	return prevCmd, args, node
 }
 
 func buildContext(router *Router, session *discordgo.Session, message *discordgo.MessageCreate, command *Command, args []string) Context {
