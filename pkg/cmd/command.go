@@ -18,6 +18,8 @@ type Command struct {
 	HideInHelp  bool
 	SubCommands []*Command
 	Handler     ContextExecutor
+	// Implicit allows this subcommand to handle unmatched arguments of its parent.
+	Implicit bool
 }
 
 //Triggers returns all strings (the command name and any aliases) that trigger this command
